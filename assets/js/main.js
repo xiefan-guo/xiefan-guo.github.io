@@ -87,6 +87,17 @@ function initSurveyReader() {
   const bar = document.querySelector(".reading-progress");
   const links = Array.from(document.querySelectorAll(".toc-list a[href^='#']"));
 
+  /* Reveal the TOC scrollbar only while the TOC is being scrolled */
+  const tocCol = document.querySelector(".survey-toc-col");
+  if (tocCol) {
+    let tocScrollTimer;
+    tocCol.addEventListener("scroll", () => {
+      tocCol.classList.add("is-scrolling");
+      clearTimeout(tocScrollTimer);
+      tocScrollTimer = setTimeout(() => tocCol.classList.remove("is-scrolling"), 700);
+    }, { passive: true });
+  }
+
   if (bar) {
     const updateBar = () => {
       const doc = document.documentElement;

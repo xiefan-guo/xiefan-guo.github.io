@@ -14,8 +14,8 @@
     <a class="site-brand" href="index.html">Xiefan Guo</a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html">Home</a>
-      <!-- <a href="papers.html">Papers</a>
-      <a href="activities.html">Activities</a> -->
+      <a href="papers.html">Papers</a>
+      <!-- <a href="activities.html">Activities</a> -->
       <a href="blog.html" aria-current="page">Blog</a>
     </nav>
   </header>
@@ -31,8 +31,8 @@
 
         <div class="filter-strip" role="group" aria-label="Filter writings">
           <button type="button" class="filter-btn" data-blog-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="filter-btn" data-blog-filter="survey" aria-pressed="false">Surveys</button>
           <button type="button" class="filter-btn" data-blog-filter="note" aria-pressed="false">Notes</button>
+          <button type="button" class="filter-btn" data-blog-filter="survey" aria-pressed="false">Surveys</button>
         </div>
       </div>
 
@@ -44,110 +44,36 @@
       </aside> -->
     </section>
 
-    <!-- Long-Form Surveys -->
-    <section class="book-band" data-blog-band="survey" aria-labelledby="surveys-heading">
-      <h2 id="surveys-heading" class="margin-heading">Surveys</h2>
+    <!-- Shorter Notes -->
+    <section class="book-band" data-blog-band="note" aria-labelledby="notes-heading">
+      <h2 id="notes-heading" class="margin-heading">Notes</h2>
 
       <div class="band-main">
         <div class="survey-list">
           <article class="survey-card">
             <div class="survey-kicker">
-              <span class="survey-badge">Survey</span>
+              <span class="survey-badge">Note</span>
               <span>·</span>
               <span>2026.10</span>
             </div>
             <h3 class="survey-card-title">
-              <a href="posts/image-models.html">
-                A Survey of Image Models
+              <a href="posts/coding-video-models.html">
+                Frontier LLMs Powering Coding Agents for Video Generation
               </a>
             </h3>
             <p class="survey-excerpt">
-              A structured overview of open-weight foundation models, proprietary image models, and
-              commercial generation and editing products, with official reports, code, weights, and
-              live leaderboards.
-            </p>
-          </article>
-
-          <!--
-          <article class="survey-card">
-            <div class="survey-kicker">
-              <span class="survey-badge">Survey</span>
-              <span>·</span>
-              <span>2026.10</span>
-            </div>
-            <h3 class="survey-card-title">
-              <a href="posts/coding-image-models.html">
-                Frontier LLMs Powering Coding Agents for Image Creation and Editing
-              </a>
-            </h3>
-            <p class="survey-excerpt">
-              A source-checked survey of LLM coding agents for image creation, generation workflows,
-              and editing.
-            </p>
-          </article>
-          -->
-
-          <article class="survey-card">
-            <div class="survey-kicker">
-              <span class="survey-badge">Survey</span>
-              <span>·</span>
-              <span>2026.10</span>
-            </div>
-            <h3 class="survey-card-title">
-              <a href="posts/video-models.html">
-                A Survey of Video Models
-              </a>
-            </h3>
-            <p class="survey-excerpt">
-              A survey of video generation and editing models, from open-weight research systems to
-              proprietary audio-video models, with official reports, code, weights, APIs, and live
-              leaderboards.
-            </p>
-          </article>
-
-          <!--
-          <article class="survey-card">
-            <div class="survey-kicker">
-              <span class="survey-badge">Survey</span>
-              <span>·</span>
-              <span>2026.10</span>
-            </div>
-            <h3 class="survey-card-title">
-              <a href="posts/code-for-generation.html">
-                Code as an Intermediate Representation for Visual Generation
-              </a>
-            </h3>
-            <p class="survey-excerpt">
-              A research survey of executable representations for visual generation across images,
-              video, and editing.
-            </p>
-          </article>
-          -->
-
-          <article class="survey-card">
-            <div class="survey-kicker">
-              <span class="survey-badge">Survey</span>
-              <span>·</span>
-              <span>2026.09</span>
-            </div>
-            <h3 class="survey-card-title">
-              <a href="posts/reward-models.html">
-                A Survey of Reward Models for Visual Generation
-              </a>
-            </h3>
-            <p class="survey-excerpt">
-              A guide to visual reward models across construction, supervision and objectives,
-              learning workflows, feedback granularity, rubric construction, and image, video, and
-              world-model evaluation.
+              Frontier LLM video agents spanning code-rendered video, video-model-driven
+              generation including film-grade production, editing and post-production, and video
+              world models.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Shorter Notes -->
-    <section class="book-band" data-blog-band="note" aria-labelledby="notes-heading">
-      <h2 id="notes-heading" class="margin-heading">Notes</h2>
+    <!-- Long-Form Surveys -->
+    <section class="book-band" data-blog-band="survey" aria-labelledby="surveys-heading">
+      <h2 id="surveys-heading" class="margin-heading">Surveys</h2>
 
       <div class="band-main">
         <ol class="note-list">
@@ -155,15 +81,77 @@
             <span class="note-date">2026.10</span>
             <div>
               <h3 class="note-title">
-                <a href="posts/coding-video-models.html">Frontier LLMs Powering Coding Agents for Video Creation and Video World Models</a>
+                <a href="posts/image-models.html">A Survey of Image Models</a>
               </h3>
               <p class="note-summary">
-                Frontier LLM video agents spanning code-rendered video, video-model-driven
-                generation including film-grade production, editing and post-production, and video
-                world models, organized by task and workflow.
+                A structured overview of open-weight foundation models, proprietary image models, and
+                commercial products, with official reports, code, weights, and
+                live leaderboards.
               </p>
             </div>
           </li>
+
+          <!--
+          <li class="note-item">
+            <span class="note-date">2026.10</span>
+            <div>
+              <h3 class="note-title">
+                <a href="posts/coding-image-models.html">
+                  Frontier LLMs Powering Coding Agents for Image Creation and Editing
+                </a>
+              </h3>
+              <p class="note-summary">
+                A source-checked survey of LLM coding agents for image creation, generation workflows,
+                and editing.
+              </p>
+            </div>
+          </li>
+          -->
+
+          <!-- <li class="note-item">
+            <span class="note-date">2026.10</span>
+            <div>
+              <h3 class="note-title">
+                <a href="posts/video-models.html">A Survey of Video Models</a>
+              </h3>
+              <p class="note-summary">
+                A survey of video generation and editing models, from open-weight research systems to
+                proprietary audio-video models, with official reports, code, weights, APIs, and live
+                leaderboards.
+              </p>
+            </div>
+          </li> -->
+
+          <!--
+          <li class="note-item">
+            <span class="note-date">2026.10</span>
+            <div>
+              <h3 class="note-title">
+                <a href="posts/code-for-generation.html">
+                  Code as an Intermediate Representation for Visual Generation
+                </a>
+              </h3>
+              <p class="note-summary">
+                A research survey of executable representations for visual generation across images,
+                video, and editing.
+              </p>
+            </div>
+          </li>
+          -->
+
+          <!-- <li class="note-item">
+            <span class="note-date">2026.09</span>
+            <div>
+              <h3 class="note-title">
+                <a href="posts/reward-models.html">A Survey of Reward Models for Visual Generation</a>
+              </h3>
+              <p class="note-summary">
+                A guide to visual reward models across construction, supervision and objectives,
+                learning workflows, feedback granularity, rubric construction, and image, video, and
+                world-model evaluation.
+              </p>
+            </div>
+          </li> -->
         </ol>
       </div>
     </section>

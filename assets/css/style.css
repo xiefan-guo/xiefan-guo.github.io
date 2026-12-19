@@ -107,7 +107,8 @@
   --ink: #1a1a1c;
   --ink-secondary: #4a4a52;
   --ink-muted: #76767e;
-  --rubric: #8b2635;
+  /* --rubric: #8b2635; */
+  --rubric: #191970;
   --dot-leader: rgba(26, 26, 28, 0.34);
 
   /* Required Hyperlink Palette */
@@ -733,7 +734,7 @@ button:focus-visible {
   padding-left: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
+  gap: 0.6rem;
 }
 
 /* Papers without year grouping: add class "papers-flat" to <main> in papers.html.
@@ -749,11 +750,59 @@ button:focus-visible {
 }
 
 .pub-list .paper-item {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "title"
+    "authors"
+    "meta";
   font-family: var(--font-body);
   font-size: 18.5px;
-  line-height: 1.48;
+  line-height: 1.4;
   color: var(--ink);
+}
+
+.paper-authors {
+  grid-area: authors;
+  color: var(--ink-secondary);
+}
+
+.paper-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.9rem;
+}
+
+.paper-venue-line {
+  color: var(--ink-secondary);
+  font-size: 0.95em;
+}
+
+.pub-list .pub-title-quote {
+  grid-area: title;
+}
+
+.pub-list .pub-title {
+  color: var(--link);
+}
+
+.pub-list .pub-title:hover {
+  color: var(--link-hover);
+}
+
+.pub-list .pub-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  font-size: 0.9em;
+  white-space: normal;
+}
+
+.pub-list .pub-links a,
+.pub-list .pub-links button {
+  font-size: inherit;
 }
 
 .paper-item.is-hidden {
@@ -766,10 +815,10 @@ button:focus-visible {
 }
 
 .pub-title-quote {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.04em;
-  letter-spacing: 0.005em;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 1.05em;
+  letter-spacing: 0.003em;
 }
 
 .pub-title {
@@ -778,10 +827,11 @@ button:focus-visible {
 }
 
 .pub-venue {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 1.04em;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1em;
+  color: var(--ink);
 }
 
 .paper-award {
@@ -944,9 +994,10 @@ button:focus-visible {
 
 .survey-card-title {
   font-family: var(--font-display);
-  font-size: 1.66rem;
+  font-size: 1.32rem;
   font-weight: 500;
-  line-height: 1.24;
+  line-height: 1.3;
+  margin-bottom: 0.18rem;
 }
 
 .survey-card-title a {
@@ -960,10 +1011,10 @@ button:focus-visible {
 
 .survey-excerpt {
   font-family: var(--font-body);
-  font-size: 18px;
+  font-size: 17.5px;
   line-height: 1.48;
   color: var(--ink-secondary);
-  margin-top: 0.1rem;
+  margin-top: 0;
 }
 
 /* Shorter Notes Ledger (Matching News Rhythm) */
@@ -1047,7 +1098,7 @@ button:focus-visible {
   overscroll-behavior: contain;
   padding-right: 0.35rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(26, 26, 28, 0.2) transparent;
+  scrollbar-color: transparent transparent;
   text-align: right;
   display: flex;
   flex-direction: column;
@@ -1059,8 +1110,17 @@ button:focus-visible {
 }
 
 .survey-toc-col::-webkit-scrollbar-thumb {
-  background-color: rgba(26, 26, 28, 0.18);
+  background-color: transparent;
   border-radius: 3px;
+  transition: background-color 0.25s ease;
+}
+
+.survey-toc-col.is-scrolling {
+  scrollbar-color: rgba(26, 26, 28, 0.2) transparent;
+}
+
+.survey-toc-col.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: rgba(26, 26, 28, 0.18);
 }
 
 .back-link {
@@ -1134,7 +1194,7 @@ button:focus-visible {
 
 .survey-title {
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 3.5vw, 2.8rem);
+  font-size: clamp(2rem, 3.1vw, 2.5rem);
   font-weight: 500;
   line-height: 1.16;
   letter-spacing: -0.01em;
@@ -1145,11 +1205,20 @@ button:focus-visible {
 .survey-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.95rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
   font-family: var(--font-body);
   font-size: 16.5px;
   font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ink-muted);
+  color: var(--ink);
+}
+
+.survey-meta .meta-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex: none;
 }
 
 .survey-abstract {
@@ -1164,12 +1233,12 @@ button:focus-visible {
 }
 
 .survey-abstract-label {
-  display: block;
+  display: inline;
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 500;
   color: var(--rubric);
-  margin-bottom: 0.28rem;
+  margin-right: 0.35rem;
 }
 
 .survey-article h2 {
