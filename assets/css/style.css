@@ -151,7 +151,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 18.5px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 1.48;
   color: var(--ink);
@@ -311,7 +311,7 @@ button:focus-visible {
   align-items: center;
   gap: 0.5rem 2.1rem;
   font-family: var(--font-body);
-  font-size: 18.5px;
+  font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.01em;
 }
@@ -496,6 +496,7 @@ button:focus-visible {
   grid-column: 2;
   grid-row: 2;
   margin-top: 2.75rem;
+  font-size: 18.5px;
 }
 
 .about-body p {
@@ -688,7 +689,7 @@ button:focus-visible {
 
 .subpage-lead {
   font-family: var(--font-body);
-  font-size: 18.5px;
+  font-size: 18px;
   line-height: 1.48;
   color: var(--ink-secondary);
 }
@@ -757,7 +758,7 @@ button:focus-visible {
     "authors"
     "meta";
   font-family: var(--font-body);
-  font-size: 18.5px;
+  font-size: 18px;
   line-height: 1.4;
   color: var(--ink);
 }
@@ -1353,7 +1354,7 @@ button:focus-visible {
 
 .equation-expr {
   margin: 0 auto;
-  font-size: 18.5px;
+  font-size: 18px;
   white-space: nowrap;
 }
 
