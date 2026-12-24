@@ -4,158 +4,82 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Blog — Xiefan Guo</title>
-  <meta name="description" content="Long-form technical surveys and research notes by Xiefan Guo." />
+  <meta name="description" content="Technical surveys and research notes by Xiefan Guo." />
   <link rel="stylesheet" href="assets/css/style.css" />
 </head>
-<body>
+<body id="top" class="page-wide blog-page gallery-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <a class="site-brand" href="index.html">Xiefan Guo</a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html">Home</a>
-      <a href="papers.html">Papers</a>
-      <!-- <a href="activities.html">Activities</a> -->
+      <a href="papers.html">Research</a>
       <a href="blog.html" aria-current="page">Blog</a>
     </nav>
   </header>
 
   <main id="main-content" class="page-shell">
-    <!-- Page Header Band -->
     <section class="book-band" aria-labelledby="blog-heading">
-      <div class="band-main">
-        <h1 id="blog-heading" class="subpage-title">Blog</h1>
-        <p class="subpage-lead">
-          Long-form technical surveys and shorter research notes.
-        </p>
-
-        <div class="filter-strip" role="group" aria-label="Filter writings">
-          <button type="button" class="filter-btn" data-blog-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="filter-btn" data-blog-filter="note" aria-pressed="false">Notes</button>
-          <button type="button" class="filter-btn" data-blog-filter="survey" aria-pressed="false">Surveys</button>
+      <div class="band-main papers-header">
+        <div class="research-heading">
+          <h1 class="subpage-title" id="blog-heading">Blog</h1>
+          <a class="view-switch" href="blog-list.html">List view</a>
         </div>
-      </div>
-
-      <!-- <aside class="band-aside">
-        <p class="sidenote">
-          Long surveys are typeset with a sticky table of contents in the left margin and
-          commentary in the right margin for unhurried reading.
-        </p>
-      </aside> -->
-    </section>
-
-    <!-- Shorter Notes -->
-    <section class="book-band" data-blog-band="note" aria-labelledby="notes-heading">
-      <h2 id="notes-heading" class="margin-heading">Notes</h2>
-
-      <div class="band-main">
-        <div class="survey-list">
-          <article class="survey-card">
-            <div class="survey-kicker">
-              <span class="survey-badge">Note</span>
-              <span>·</span>
-              <span>2026.10</span>
-            </div>
-            <h3 class="survey-card-title">
-              <a href="posts/coding-video-models.html">
-                Frontier LLMs Powering Coding Agents for Video Generation
-              </a>
-            </h3>
-            <p class="survey-excerpt">
-              Frontier LLM video agents spanning code-rendered video, video-model-driven
-              generation including film-grade production, editing and post-production, and video
-              world models.
-            </p>
-          </article>
-        </div>
+        <p class="subpage-lead">Long-form technical surveys and shorter research notes.</p>
       </div>
     </section>
 
-    <!-- Long-Form Surveys -->
-    <section class="book-band" data-blog-band="survey" aria-labelledby="surveys-heading">
-      <h2 id="surveys-heading" class="margin-heading">Surveys</h2>
-
-      <div class="band-main">
-        <ol class="note-list">
-          <li class="note-item is-latest">
-            <span class="note-date">2026.10</span>
-            <div>
-              <h3 class="note-title">
-                <a href="posts/image-models.html">A Survey of Image Models</a>
-              </h3>
-              <p class="note-summary">
-                A structured overview of open-weight foundation models, proprietary image models, and
-                commercial products, with official reports, code, weights, and
-                live leaderboards.
-              </p>
-            </div>
-          </li>
-
-          <!--
-          <li class="note-item">
-            <span class="note-date">2026.10</span>
-            <div>
-              <h3 class="note-title">
-                <a href="posts/coding-image-models.html">
-                  Frontier LLMs Powering Coding Agents for Image Creation and Editing
-                </a>
-              </h3>
-              <p class="note-summary">
-                A source-checked survey of LLM coding agents for image creation, generation workflows,
-                and editing.
-              </p>
-            </div>
-          </li>
-          -->
-
-          <!-- <li class="note-item">
-            <span class="note-date">2026.10</span>
-            <div>
-              <h3 class="note-title">
-                <a href="posts/video-models.html">A Survey of Video Models</a>
-              </h3>
-              <p class="note-summary">
-                A survey of video generation and editing models, from open-weight research systems to
-                proprietary audio-video models, with official reports, code, weights, APIs, and live
-                leaderboards.
-              </p>
-            </div>
-          </li> -->
-
-          <!--
-          <li class="note-item">
-            <span class="note-date">2026.10</span>
-            <div>
-              <h3 class="note-title">
-                <a href="posts/code-for-generation.html">
-                  Code as an Intermediate Representation for Visual Generation
-                </a>
-              </h3>
-              <p class="note-summary">
-                A research survey of executable representations for visual generation across images,
-                video, and editing.
-              </p>
-            </div>
-          </li>
-          -->
-
-          <!-- <li class="note-item">
-            <span class="note-date">2026.09</span>
-            <div>
-              <h3 class="note-title">
-                <a href="posts/reward-models.html">A Survey of Reward Models for Visual Generation</a>
-              </h3>
-              <p class="note-summary">
-                A guide to visual reward models across construction, supervision and objectives,
-                learning workflows, feedback granularity, rubric construction, and image, video, and
-                world-model evaluation.
-              </p>
-            </div>
-          </li> -->
-        </ol>
+    <section class="book-band papers-list-band" id="writings" aria-label="Notes and surveys">
+      <div class="filter-strip filters" role="group" aria-label="Filter writings" hidden>
+        <button type="button" class="filter-btn" data-paper-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-btn" data-paper-filter="note" aria-pressed="false">Notes</button>
+        <button type="button" class="filter-btn" data-paper-filter="survey" aria-pressed="false">Surveys</button>
       </div>
+      <span class="band-main sr-only" role="status"></span>
+
+      <ol class="band-main gallery" role="list">
+        <li id="direct-reward-gradients" class="paper-item writing" data-tags="note">
+          <a class="article-link" href="posts/direct-reward-gradients.html" aria-labelledby="direct-reward-gradients-title">
+            <img class="paper-cover" src="assets/images/papers/reward-backprop.webp" alt="" width="432" height="432" />
+            <span class="meta survey-kicker">
+              <span class="venue">Note</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <time datetime="2026-12-22">22 Dec 2026</time>
+            </span>
+            <span class="name survey-card-title" id="direct-reward-gradients-title">Reward Backpropagation in Diffusion RL</span>
+          </a>
+        </li>
+
+        <li id="coding-video-models" class="paper-item writing" data-tags="survey">
+          <a class="article-link" href="posts/coding-video-models.html" aria-labelledby="coding-video-models-title">
+            <img class="paper-cover" src="assets/images/papers/coding-video.webp" alt="" width="432" height="432" />
+            <span class="meta survey-kicker">
+              <span class="venue">Survey</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <time datetime="2026-10-29">29 Oct 2026</time>
+            </span>
+            <span class="name survey-card-title" id="coding-video-models-title">Frontier LLMs Powering Coding Agents for Video Generation</span>
+          </a>
+        </li>
+
+        <li id="image-models" class="paper-item writing" data-tags="survey">
+          <a class="article-link" href="posts/image-models.html" aria-labelledby="image-models-title">
+            <img class="paper-cover" src="assets/images/papers/image-models.webp" alt="" width="432" height="432" />
+            <span class="meta survey-kicker">
+              <span class="venue">Survey</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <time datetime="2026-10-25">25 Oct 2026</time>
+            </span>
+            <span class="name survey-card-title" id="image-models-title">A Survey of Image Models</span>
+          </a>
+        </li>
+      </ol>
     </section>
 
+    <footer class="book-band gallery-footer">
+      <div class="band-main"><a href="#top">Back to top</a></div>
+    </footer>
   </main>
 
   <script src="assets/js/main.js"></script>

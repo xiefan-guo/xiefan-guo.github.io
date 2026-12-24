@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blog — Xiefan Guo</title>
+  <meta name="description" content="Technical surveys and research notes by Xiefan Guo." />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body id="top" class="page-wide blog-page list-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <a class="site-brand" href="index.html">Xiefan Guo</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="papers.html">Research</a>
+      <a href="blog.html" aria-current="page">Blog</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="page-shell">
+    <section class="book-band" aria-labelledby="blog-heading">
+      <div class="band-main papers-header">
+        <div class="research-heading">
+          <h1 class="subpage-title" id="blog-heading">Blog</h1>
+          <a class="view-switch" href="blog.html">Gallery view</a>
+        </div>
+        <p class="subpage-lead">Long-form technical surveys and shorter research notes.</p>
+      </div>
+    </section>
+
+    <section class="book-band papers-list-band" id="writings" aria-label="Notes and surveys">
+      <div class="filter-strip filters" role="group" aria-label="Filter writings" hidden>
+        <button type="button" class="filter-btn" data-paper-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-btn" data-paper-filter="note" aria-pressed="false">Notes</button>
+        <button type="button" class="filter-btn" data-paper-filter="survey" aria-pressed="false">Surveys</button>
+      </div>
+      <span class="band-main sr-only" role="status"></span>
+
+      <div class="band-main bibliography">
+        <section data-year-band aria-labelledby="year-2026">
+          <h2 id="year-2026">2026</h2>
+          <ul class="citations">
+            <li id="direct-reward-gradients" class="paper-item" data-tags="note">
+              <a href="posts/direct-reward-gradients.html">Reward Backpropagation in Diffusion RL</a>, Note, <time datetime="2026-12-22">22 Dec 2026</time>.
+            </li>
+            <li id="coding-video-models" class="paper-item" data-tags="survey">
+              <a href="posts/coding-video-models.html">Frontier LLMs Powering Coding Agents for Video Generation</a>, Survey, <time datetime="2026-10-29">29 Oct 2026</time>.
+            </li>
+            <li id="image-models" class="paper-item" data-tags="survey">
+              <a href="posts/image-models.html">A Survey of Image Models</a>, Survey, <time datetime="2026-10-25">25 Oct 2026</time>.
+            </li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <footer class="book-band gallery-footer">
+      <div class="band-main"><a href="#top">Back to top</a></div>
+    </footer>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

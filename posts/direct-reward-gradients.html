@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reward Backpropagation in Diffusion RL — Xiefan Guo</title>
+  <meta name="description" content="Trace the forward denoising chain and the backward reward gradient in DRaFT, DRaFT-K, ReFL, DRTune, ShortFT, LeapAlign and VaRL using one eight-step example." />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <style>
+    .survey-title, .survey-article h2 { text-wrap: balance; }
+    .survey-article h2.method-heading {
+      margin: 1.8rem 0 0.6rem;
+      font-family: var(--font-body);
+      font-size: 1.35rem;
+      font-weight: 400;
+    }
+    .toc-list a.toc-sub { font-weight: 400; }
+    .survey-figure a {
+      display: block;
+      margin-inline: -0.5rem;
+      padding: 0.5rem;
+      border-radius: 0.35rem;
+      background: #ffffff;
+    }
+    .survey-figure img { width: 100%; }
+    .survey-figure .sampling { aspect-ratio: 740 / 214; min-height: 142px; }
+    .survey-article .method-figure {
+      margin: 1.4rem 0 1.9rem;
+      break-inside: avoid;
+      container-type: inline-size;
+    }
+    .method-figure img {
+      margin-inline: auto;
+      max-width: 696px;
+      aspect-ratio: 696 / var(--wide, 204);
+    }
+    /* The SVG switches to a vertical graph at the same column width. */
+    @container (max-width: 539px) {
+      .method-figure img {
+        max-width: 356px;
+        aspect-ratio: 346 / var(--narrow);
+      }
+    }
+    .ref-item:target { background: var(--surface-tint); }
+    .passes {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 0.7rem 1rem;
+      line-height: var(--prose-line-height);
+    }
+    .passes dt { font-weight: 400; color: #35435a; }
+    .passes dt:nth-of-type(2) { color: #a34526; }
+    .passes dd { margin: 0; }
+    .formulas {
+      display: grid;
+      gap: 0.5rem;
+      margin-top: 0.38rem;
+      padding: 0.52rem 0.8rem;
+      background: #fbfbfd;
+      color: #27364d;
+    }
+    .math-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem; }
+    .formulas math { font-size: 1em; }
+    .sg { color: #a34526; font-style: normal; }
+    .passes dd, .survey-figure figcaption, .booktabs caption { text-wrap: pretty; }
+    .booktabs :is(td, th):last-child { padding-right: 0; }
+    .booktabs tbody td:first-child { white-space: nowrap; }
+    .booktabs .terms { display: inline-block; white-space: nowrap; color: var(--ink-muted); }
+    .booktabs .terms::before { content: " · "; }
+    @media (max-width: 600px), (min-width: 861px) and (max-width: 1000px) {
+      .booktabs .terms { display: block; }
+      .booktabs .terms::before { content: none; }
+    }
+    @media (max-width: 480px) {
+      .booktabs :is(td, th) { padding-right: 0.4rem; }
+    }
+    @media (max-width: 500px), (min-width: 861px) and (max-width: 905px) {
+      .passes { display: block; }
+      .passes dt:nth-of-type(2) { margin-top: 0.75rem; }
+      .formulas { padding-inline: 0.5rem; }
+      .math-row { column-gap: 1rem; }
+    }
+    @media (min-width: 861px) {
+      .margin-note { margin-top: -2.55rem; }
+    }
+  </style>
+</head>
+<body class="page-wide">
+  <a class="skip-link" href="#article-content">Skip to article</a>
+  <div class="reading-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">Xiefan Guo</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../papers.html">Research</a>
+      <a href="../blog.html" aria-current="page">Blog</a>
+    </nav>
+  </header>
+
+  <main class="page-shell">
+    <div class="survey-grid">
+      <aside class="survey-toc-col" aria-label="Table of contents">
+        <a class="back-link" href="../blog.html">← All writings</a>
+        <nav aria-label="Article sections">
+          <div class="toc-title">Contents</div>
+          <div class="toc-list">
+            <a href="#gradient">1. The full chain</a>
+            <a href="#full-draft" class="toc-sub">1.1 DRaFT</a>
+            <a href="#late">2. Truncation</a>
+            <a href="#truncated-draft" class="toc-sub">2.1 DRaFT-<i>K</i></a>
+            <a href="#preview" class="toc-sub">2.2 ReFL</a>
+            <a href="#early">3. Reaching early steps</a>
+            <a href="#linear-path" class="toc-sub">3.1 DRTune</a>
+            <a href="#distilled-path" class="toc-sub">3.2 ShortFT</a>
+            <a href="#leap-path" class="toc-sub">3.3 LeapAlign</a>
+            <a href="#student-path" class="toc-sub">3.4 VaRL</a>
+            <a href="#comparison">4. Comparison</a>
+            <a href="#references">5. References</a>
+          </div>
+        </nav>
+      </aside>
+
+      <article id="article-content" class="survey-article">
+        <header class="survey-header">
+          <div class="survey-rubric-line">Research note</div>
+          <h1 class="survey-title">Reward Backpropagation in Diffusion RL</h1>
+          <div class="survey-meta">
+            <span><time datetime="2026-12-22">22 Dec 2026</time></span>
+            <span class="meta-dot" aria-hidden="true"></span>
+            <span>Written by Xiefan Guo</span>
+          </div>
+        </header>
+
+        <div class="survey-abstract">
+          <span class="survey-abstract-label">Abstract</span>
+          Two training runs can generate the same image in eight steps, yet one sends the
+          reward gradient through all eight and the other through just two. To see why,
+          trace the forward chain from noise to the image being scored, then follow the
+          gradient back to the denoiser calls that produced it.
+        </div>
+
+        <h2 id="gradient"><span class="sec-index">1.</span>From noise to reward and back</h2>
+        <p>
+          The prompt asks for a red sun on the left. The sampler puts it on the right.
+          Suppose step 7 sets the position and step 3 sharpens the outline. How can a
+          reward computed on the finished image reach step 7?
+        </p>
+        <aside class="margin-note" role="note" aria-label="Step numbering">
+          In all seven method diagrams, we count down from noise <i>x</i><sub>8</sub> to a clean
+          latent <i>x</i><sub>0</sub>. Step 7 is early and step 1 is last.
+          Dots mark omitted steps.
+        </aside>
+
+        <figure class="survey-figure">
+          <a href="../assets/images/direct-reward-gradients/sampling.svg" aria-label="Open Figure 1 as a vector graphic">
+            <img class="sampling" src="../assets/images/direct-reward-gradients/sampling.svg" width="740" height="214"
+                 alt="A red sun appears on the right above blue mountains as sampling progresses. The reward gradient travels back towards the noisy end of the chain." />
+          </a>
+          <figcaption>
+            <strong>Figure 1.</strong> The sun’s position is visible before the shoreline
+            comes into focus. The orange arrow traces the gradient of the reward <i>R</i>.
+          </figcaption>
+        </figure>
+
+        <p>
+          A deterministic DDIM step combines the current state <i>x</i><sub>t</sub> with
+          a noise prediction <i>ε</i><sub>θ</sub>(<i>x</i><sub>t</sub>). Both paths carry
+          gradients back to <i>x</i><sub>t</sub>. We call their sum <i>u</i><sub>t</sub>.
+          Each call contributes <i>g</i><sub>t</sub> to <i>G</i>, the gradient of one
+          sample’s reward with respect to <i>θ</i> along the paths shown. We omit
+          loss weighting, clipping and auxiliary losses.
+        </p>
+        <aside class="margin-note" role="note" aria-label="Notation">
+          The schedule fixes <i>a</i><sub>t</sub> and <i>b</i><sub>t</sub>.
+          <i>J</i><sub>t</sub> is the noise predictor’s Jacobian with respect to
+          <i>x</i><sub>t</sub>. The derivative ∂<sub>θ</sub> holds that input fixed.
+          We omit the prompt and time inputs.
+        </aside>
+
+        <h2 id="full-draft" class="method-heading"><span class="sec-index">1.1</span>DRaFT<sup class="citation"><a href="#ref-draft">[1]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Run all eight steps. Decode <i>x</i><sub>0</sub> and score the image with a
+            differentiable reward.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>a</mi><mi>t</mi></msub><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><msub><mi>b</mi><mi>t</mi></msub><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>)</mo></math>
+                <math><mi>t</mi><mo>=</mo><mn>8</mn><mo>,</mo><mo>…</mo><mo>,</mo><mn>1</mn></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Backpropagate through the decoder to get <i>u</i><sub>0</sub>. Keep both branches at
+            every step.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>u</mi><mi>t</mi></msub><mo>=</mo><msub><mi>a</mi><mi>t</mi></msub><msub><mi>u</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>b</mi><mi>t</mi></msub><msubsup><mi>J</mi><mi>t</mi><mo>⊤</mo></msubsup><msub><mi>u</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><msub><mi>b</mi><mi>t</mi></msub><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mi>u</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></math>
+                <math><mi>G</mi><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mn>8</mn></msubsup><msub><mi>g</mi><mi>t</mi></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <figure class="survey-figure method-figure" id="paths" style="--narrow: 429">
+          <a href="../assets/images/direct-reward-gradients/draft.svg" aria-label="Open the DRaFT diagram">
+            <img src="../assets/images/direct-reward-gradients/draft.svg" width="696" height="204"
+                 alt="Sampling runs from x8 to x0, then through the decoder to R. Gradients return along both the direct path and the denoiser branch at every step, with no stop gradient." />
+          </a>
+          <figcaption>
+            <strong>Figure 2. DRaFT.</strong> The full backward pass accounts for how
+            moving the sun at step 7 changes every later prediction.
+          </figcaption>
+        </figure>
+
+        <h2 id="late"><span class="sec-index">2.</span>Where to cut the chain</h2>
+        <p>
+          A long backward pass needs many activations, and repeated Jacobian products
+          can amplify gradients. To shorten it, choose a late state and detach it.
+          Whether sampling continues past that point determines which image gets scored.
+        </p>
+        <aside class="margin-note" role="note" aria-label="Stop gradient">
+          Each <span class="sg">×</span> marks a stop gradient, written
+          <span class="sg">sg</span>. It passes its argument forward unchanged
+          and sends zero gradient back across that edge.
+        </aside>
+        <h2 id="truncated-draft" class="method-heading"><span class="sec-index">2.1</span>DRaFT-<i>K</i><sup class="citation"><a href="#ref-draft">[1]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Run all eight steps, detaching the state before the last <i>K</i> steps. For <i>K</i>
+            = 2, detach <i>x</i><sub>2</sub> before either branch uses it.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mn>2</mn></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>2</mn></msub><mo>)</mo></math>
+                <math><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><msub><mi>a</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>2</mn></msub><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Keep both branches at steps 1 and 2. The cut blocks the gradient into step 3.
+            <span class="formulas">
+              <span class="math-row">
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>1</mn></msub><mo>+</mo><msub><mi>g</mi><mn>2</mn></msub></math>
+                <math><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mn>0</mn><mspace width="0.8em"/><mo>(</mo><mi>t</mi><mo>></mo><mn>2</mn><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <figure class="survey-figure method-figure" id="draft-k" style="--narrow: 502">
+          <a href="../assets/images/direct-reward-gradients/draft-k.svg" aria-label="Open the DRaFT-K diagram">
+            <img src="../assets/images/direct-reward-gradients/draft-k.svg" width="696" height="204"
+                 alt="After step 3 the sampler detaches x2. The reward gradient travels back through steps 1 and 2 and stops before it can reach step 3." />
+          </a>
+          <figcaption>
+            <strong>Figure 3. DRaFT-<i>K</i>.</strong> With <i>K</i> = 2, the image is
+            identical to DRaFT’s for the same noise and weights. Only
+            <i>g</i><sub>1</sub> and <i>g</i><sub>2</sub> remain.
+          </figcaption>
+        </figure>
+        <h2 id="preview" class="method-heading"><span class="sec-index">2.2</span>ReFL<sup class="citation"><a href="#ref-refl">[2]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Sample to a randomly chosen late step, here 3. Detach its input and score the decoded
+            clean estimate.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mn>3</mn></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>3</mn></msub><mo>)</mo></math>
+                <math><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>=</mo><mi>A</mi><msub><mi>x</mi><mn>3</mn></msub><mo>+</mo><mi>B</mi><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>3</mn></msub><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Only step 3 contributes. Here <i>û</i><sub>0</sub> is the reward gradient at the
+            estimated latent <i>x̂</i><sub>0</sub>.
+            <span class="formulas">
+              <span class="math-row">
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>3</mn></msub><mo>=</mo><mi>B</mi><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>3</mn></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mover accent="true"><mi>u</mi><mo>^</mo></mover><mn>0</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <aside class="margin-note" role="note" aria-label="Predicting the clean latent">
+          <i>A</i> and <i>B</i> are the scheduler’s coefficients for a clean estimate
+          from step 3. DRTune uses the same notation.
+        </aside>
+        <figure class="survey-figure method-figure" id="refl" style="--narrow: 416">
+          <a href="../assets/images/direct-reward-gradients/refl.svg" aria-label="Open the ReFL diagram">
+            <img src="../assets/images/direct-reward-gradients/refl.svg" width="696" height="204"
+                 alt="ReFL detaches x3 and predicts the clean latent in a single step. The gradient passes through the decoder and the step 3 denoiser only." />
+          </a>
+          <figcaption>
+            <strong>Figure 4. ReFL.</strong> The blue path skips steps 2 and 1.
+            The scored image can therefore differ from a full sample.
+          </figcaption>
+        </figure>
+
+        <h2 id="early"><span class="sec-index">3.</span>Reaching early steps</h2>
+        <p>
+          Cutting the chain at a late state also cuts off step 7. Can the reward
+          reach an early call without differentiating through every later denoiser?
+        </p>
+
+        <h2 id="linear-path" class="method-heading"><span class="sec-index">3.1</span>DRTune<sup class="citation"><a href="#ref-drtune">[3]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Select evenly spaced training steps with a random offset, illustrated by 7 and 3.
+            Detach the latent input to every denoiser and the outputs of unselected calls. Stop
+            at a separately sampled late step, here 3, and score its clean estimate.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>e</mi><mi>t</mi></msub><mo>=</mo><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>)</mo><mo>)</mo></math>
+                <math><msub><mi>e</mi><mi>t</mi></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>e</mi><mi>t</mi></msub><mo>)</mo><mspace width="0.8em"/><mo>(</mo><mi>t</mi><mo>∈</mo><mo>{</mo><mn>8</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>4</mn><mo>}</mo><mo>)</mo></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>a</mi><mi>t</mi></msub><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><msub><mi>b</mi><mi>t</mi></msub><msub><mi>e</mi><mi>t</mi></msub><mspace width="0.8em"/><mo>(</mo><mi>t</mi><mo>></mo><mn>3</mn><mo>)</mo></math>
+                <math><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>=</mo><mi>A</mi><msub><mi>x</mi><mn>3</mn></msub><mo>+</mo><mi>B</mi><msub><mi>e</mi><mn>3</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            The direct path carries the gradient back to step 7. Only the selected calls
+            contribute to <i>G</i>.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>u</mi><mn>3</mn></msub><mo>=</mo><mi>A</mi><msub><mover accent="true"><mi>u</mi><mo>^</mo></mover><mn>0</mn></msub></math>
+                <math><msub><mi>u</mi><mi>t</mi></msub><mo>=</mo><msub><mi>a</mi><mi>t</mi></msub><msub><mi>u</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.8em"/><mo>(</mo><mi>t</mi><mo>></mo><mn>3</mn><mo>)</mo></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mi>g</mi><mn>7</mn></msub><mo>=</mo><msub><mi>b</mi><mn>7</mn></msub><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>ε</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mi>u</mi><mn>6</mn></msub></math>
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>3</mn></msub><mo>+</mo><msub><mi>g</mi><mn>7</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <aside class="margin-note" role="note" aria-label="DRTune gradient">
+          Compare the two estimates of <i>x̂</i><sub>0</sub>. ReFL detaches
+          <i>x</i><sub>3</sub> before it branches. DRTune leaves
+          <i>Ax</i><sub>3</sub> connected, so the gradient can reach earlier steps.
+        </aside>
+        <figure class="survey-figure method-figure" id="drtune" style="--narrow: 556">
+          <a href="../assets/images/direct-reward-gradients/drtune.svg" aria-label="Open the DRTune diagram">
+            <img src="../assets/images/direct-reward-gradients/drtune.svg" width="696" height="204"
+                 alt="DRTune detaches all denoiser inputs and the outputs of unselected calls such as steps 8 and 4. The linear path carries the gradient from the step 3 prediction back to step 7." />
+          </a>
+          <figcaption>
+            <strong>Figure 5. DRTune.</strong> At step 4, both crosses sit on the
+            denoiser branch. The orange path between the two circles stays open.
+          </figcaption>
+        </figure>
+        <h2 id="distilled-path" class="method-heading"><span class="sec-index">3.2</span>ShortFT<sup class="citation"><a href="#ref-shortft">[4]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Run steps 8 through 5, detaching <i>x</i><sub>6</sub>. Use the frozen model
+            <i>ε</i><sub>d</sub> to jump from <i>x</i><sub>4</sub> to <i>x</i><sub>1</sub>, then
+            run step 1 and score the result.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mn>6</mn></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>6</mn></msub><mo>)</mo></math>
+                <math><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><msub><mi>a</mi><mi mathvariant="normal">d</mi></msub><msub><mi>x</mi><mn>4</mn></msub><mo>+</mo><msub><mi>b</mi><mi mathvariant="normal">d</mi></msub><msub><mi>ε</mi><mi mathvariant="normal">d</mi></msub><mo>(</mo><msub><mi>x</mi><mn>4</mn></msub><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Both the direct path and the frozen denoiser’s input Jacobian <i>J</i><sub>d</sub>
+            carry the gradient to <i>x</i><sub>4</sub>. It reaches steps 5 and 6, then stops
+            before step 7.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>u</mi><mn>4</mn></msub><mo>=</mo><msub><mi>a</mi><mi mathvariant="normal">d</mi></msub><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mi mathvariant="normal">d</mi></msub><msubsup><mi>J</mi><mi mathvariant="normal">d</mi><mo>⊤</mo></msubsup><msub><mi>u</mi><mn>1</mn></msub></math>
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>1</mn></msub><mo>+</mo><msub><mi>g</mi><mn>5</mn></msub><mo>+</mo><msub><mi>g</mi><mn>6</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <aside class="margin-note" role="note" aria-label="ShortFT segments">
+          Each training stage keeps the original steps through the current segment.
+          A shortcut skips to the last step of each later segment. The full chain
+          returns as training progresses.
+        </aside>
+        <figure class="survey-figure method-figure" id="shortft" style="--wide: 242; --narrow: 556">
+          <a href="../assets/images/direct-reward-gradients/shortft.svg" aria-label="Open the ShortFT diagram">
+            <img src="../assets/images/direct-reward-gradients/shortft.svg" width="696" height="242"
+                 alt="In a two-segment example, the sampler detaches x6. A frozen model jumps from x4 to x1. Gradients pass through the shortcut to steps 5 and 6, and step 1 also contributes a parameter gradient." />
+          </a>
+          <figcaption>
+            <strong>Figure 6. ShortFT.</strong> The blue shortcut replaces the gray steps
+            in both passes. Its weights stay fixed while its input receives a gradient.
+          </figcaption>
+        </figure>
+        <h2 id="leap-path" class="method-heading"><span class="sec-index">3.3</span>LeapAlign<sup class="citation"><a href="#ref-leapalign">[5]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            Cache a full ODE sample without gradients. Choose two steps, here 7 and 3. After each
+            jump, add a detached correction to recover the sampled state. Score the image decoded
+            from <i>x̃</i><sub>0</sub>.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mn>7</mn></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo></math>
+                <math><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>3</mn></msub><mo>=</mo><msub><mi>x</mi><mn>7</mn></msub><mo>−</mo><mo>(</mo><msub><mi>τ</mi><mn>7</mn></msub><mo>−</mo><msub><mi>τ</mi><mn>3</mn></msub><mo>)</mo><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mover accent="true"><mi>x</mi><mo>~</mo></mover><mn>3</mn></msub><mo>=</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>3</mn></msub><mo>+</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>3</mn></msub><mo>−</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>3</mn></msub><mo>)</mo></math>
+                <math><msub><mi>z</mi><mn>3</mn></msub><mo>=</mo><mi>α</mi><msub><mover accent="true"><mi>x</mi><mo>~</mo></mover><mn>3</mn></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo>)</mo><mi class="sg">sg</mi><mo>(</mo><msub><mover accent="true"><mi>x</mi><mo>~</mo></mover><mn>3</mn></msub><mo>)</mo></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>=</mo><msub><mover accent="true"><mi>x</mi><mo>~</mo></mover><mn>3</mn></msub><mo>−</mo><msub><mi>τ</mi><mn>3</mn></msub><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>z</mi><mn>3</mn></msub><mo>)</mo></math>
+                <math><msub><mover accent="true"><mi>x</mi><mo>~</mo></mover><mn>0</mn></msub><mo>=</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>+</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>−</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Only the velocity branch through <i>z</i><sub>3</sub> receives the factor <i>α</i>.
+            The direct path to <i>x̃</i><sub>3</sub> and the parameter gradient
+            <i>g</i><sub>3</sub> keep their full weight.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mover accent="true"><mi>u</mi><mo>~</mo></mover><mn>3</mn></msub><mo>=</mo><msub><mover accent="true"><mi>u</mi><mo>~</mo></mover><mn>0</mn></msub><mo>−</mo><mi>α</mi><msub><mi>τ</mi><mn>3</mn></msub><msubsup><mi>J</mi><mi>v</mi><mo>⊤</mo></msubsup><msub><mover accent="true"><mi>u</mi><mo>~</mo></mover><mn>0</mn></msub></math>
+                <math><msub><mi>g</mi><mn>3</mn></msub><mo>=</mo><mo>−</mo><msub><mi>τ</mi><mn>3</mn></msub><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>z</mi><mn>3</mn></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mover accent="true"><mi>u</mi><mo>~</mo></mover><mn>0</mn></msub></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mi>g</mi><mn>7</mn></msub><mo>=</mo><mo>−</mo><mo>(</mo><msub><mi>τ</mi><mn>7</mn></msub><mo>−</mo><msub><mi>τ</mi><mn>3</mn></msub><mo>)</mo><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mover accent="true"><mi>u</mi><mo>~</mo></mover><mn>3</mn></msub></math>
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>3</mn></msub><mo>+</mo><msub><mi>g</mi><mn>7</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <aside class="margin-note" role="note" aria-label="LeapAlign connector">
+          <i>τ</i><sub>7</sub> and <i>τ</i><sub>3</sub> are the ODE times, with
+          <i>τ</i><sub>0</sub> = 0. A tilde marks a connected state or its gradient.
+          <i>J</i><sub>v</sub> is the input Jacobian of <i>v</i><sub>θ</sub>
+          at <i>z</i><sub>3</sub>.
+        </aside>
+        <figure class="survey-figure method-figure" id="leapalign" style="--wide: 351; --narrow: 564">
+          <a href="../assets/images/direct-reward-gradients/leapalign.svg" aria-label="Open the LeapAlign diagram">
+            <img src="../assets/images/direct-reward-gradients/leapalign.svg" width="696" height="351"
+                 alt="LeapAlign detaches the cached starting state and both residual corrections. The second velocity call mixes a live and a detached copy of the corrected state. Only the live copy carries its input gradient, scaled by alpha." />
+          </a>
+          <figcaption>
+            <strong>Figure 7. LeapAlign.</strong> The three crosses detach the cached
+            start and both corrections. The mixed input <i>z</i><sub>3</sub> has the
+            same value as <i>x̃</i><sub>3</sub> for any <i>α</i> ∈ [0, 1].
+            Even at <i>α</i> = 0, the direct path still reaches step 7.
+          </figcaption>
+        </figure>
+        <h2 id="student-path" class="method-heading"><span class="sec-index">3.4</span>VaRL<sup class="citation"><a href="#ref-varl">[6]</a></sup></h2>
+        <dl class="passes">
+          <dt>Forward</dt>
+          <dd>
+            A frozen policy snapshot supplies detached trajectories for training the student
+            <i>F</i><sub>φ</sub>. For the policy update, start at a cached high-noise state and
+            take one Euler step. Score the student’s decoded endpoint estimate.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>x</mi><mn>7</mn></msub><mo>←</mo><mi class="sg">sg</mi><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo></math>
+                <math><msubsup><mi>x</mi><mn>6</mn><mi>θ</mi></msubsup><mo>=</mo><msub><mi>x</mi><mn>7</mn></msub><mo>−</mo><mi>Δ</mi><mi>τ</mi><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo></math>
+              </span>
+              <span class="math-row">
+                <math><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>=</mo><msubsup><mi>x</mi><mn>6</mn><mi>θ</mi></msubsup><mo>−</mo><msub><mi>τ</mi><mn>6</mn></msub><msub><mi>F</mi><mi>φ</mi></msub><mo>(</mo><msubsup><mi>x</mi><mn>6</mn><mi>θ</mi></msubsup><mo>)</mo></math>
+                <math><msub><mi>V</mi><mi>φ</mi></msub><mo>(</mo><msubsup><mi>x</mi><mn>6</mn><mi>θ</mi></msubsup><mo>)</mo><mo>=</mo><mi>R</mi><mo>(</mo><mi>Decode</mi><mo>(</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mn>0</mn></msub><mo>)</mo><mo>)</mo></math>
+              </span>
+            </span>
+          </dd>
+          <dt>Backward</dt>
+          <dd>
+            Hold <i>φ</i> fixed. Both branches of the endpoint prediction carry gradients to the
+            policy state <i>x</i><sub>6</sub><sup>θ</sup>. Only the call at step 7 contributes a
+            policy gradient.
+            <span class="formulas">
+              <span class="math-row">
+                <math><msub><mi>u</mi><mn>6</mn></msub><mo>=</mo><msub><mover accent="true"><mi>u</mi><mo>^</mo></mover><mn>0</mn></msub><mo>−</mo><msub><mi>τ</mi><mn>6</mn></msub><msubsup><mi>J</mi><mi>φ</mi><mo>⊤</mo></msubsup><msub><mover accent="true"><mi>u</mi><mo>^</mo></mover><mn>0</mn></msub></math>
+                <math><mi>G</mi><mo>=</mo><msub><mi>g</mi><mn>7</mn></msub><mo>=</mo><mo>−</mo><mi>Δ</mi><mi>τ</mi><msup><mrow><mo>(</mo><msub><mo>∂</mo><mi>θ</mi></msub><msub><mi>v</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mn>7</mn></msub><mo>)</mo><mo>)</mo></mrow><mo>⊤</mo></msup><msub><mi>u</mi><mn>6</mn></msub></math>
+              </span>
+            </span>
+          </dd>
+        </dl>
+        <aside class="margin-note" role="note" aria-label="VaRL policy update">
+          Here Δ<i>τ</i> = <i>τ</i><sub>7</sub> − <i>τ</i><sub>6</sub> is one
+          Euler step. <i>J</i><sub>φ</sub> is the student velocity model’s input
+          Jacobian. Here <i>u</i><sub>6</sub> is the gradient at the policy’s
+          <i>x</i><sub>6</sub><sup>θ</sup>. The teacher’s cached
+          <i>x</i><sub>6</sub> stays detached.
+        </aside>
+        <figure class="survey-figure method-figure" id="varl" style="--wide: 305; --narrow: 426">
+          <a href="../assets/images/direct-reward-gradients/varl.svg" aria-label="Open the VaRL diagram">
+            <img src="../assets/images/direct-reward-gradients/varl.svg" width="696" height="305"
+                 alt="A teacher rollout provides a detached state at step 7. The policy advances to step 6 and the student predicts the endpoint. The reward gradient flows through the student input to the policy at step 7." />
+          </a>
+          <figcaption>
+            <strong>Figure 8. VaRL.</strong> The teacher’s endpoint and the average
+            velocity to that endpoint supervise the student in a separate update.
+            The policy reward comes from the student’s prediction <i>x̂</i><sub>0</sub>.
+          </figcaption>
+        </figure>
+        <h2 id="comparison"><span class="sec-index">4.</span>Comparing the two chains</h2>
+        <div class="table-wrap">
+          <table class="booktabs">
+            <caption>Each <i>g</i><sub>t</sub> is the parameter gradient contributed by
+              step <i>t</i> in the illustrated example. The terms appear in backward order.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Forward chain</th>
+                <th scope="col">Backward path</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="#full-draft">DRaFT</a></td><td>Full sample</td>
+                <td>All steps <span class="terms"><i>g</i><sub>1</sub>, …, <i>g</i><sub>8</sub></span></td></tr>
+              <tr><td><a href="#truncated-draft">DRaFT-2</a></td><td>Full sample</td>
+                <td>Last two steps <span class="terms"><i>g</i><sub>1</sub>, <i>g</i><sub>2</sub></span></td></tr>
+              <tr><td><a href="#preview">ReFL</a></td><td>Step 3 estimate</td>
+                <td>One call <span class="terms"><i>g</i><sub>3</sub></span></td></tr>
+              <tr><td><a href="#linear-path">DRTune</a></td><td>Step 3 estimate</td>
+                <td>Linear path <span class="terms"><i>g</i><sub>3</sub>, <i>g</i><sub>7</sub></span></td></tr>
+              <tr><td><a href="#distilled-path">ShortFT</a></td><td>Distilled shortcut</td>
+                <td>Through the shortcut <span class="terms"><i>g</i><sub>1</sub>, <i>g</i><sub>5</sub>, <i>g</i><sub>6</sub></span></td></tr>
+              <tr><td><a href="#leap-path">LeapAlign</a></td><td>Full ODE sample</td>
+                <td>Two jumps <span class="terms"><i>g</i><sub>3</sub>, <i>g</i><sub>7</sub></span></td></tr>
+              <tr><td><a href="#student-path">VaRL</a></td><td>Student estimate</td>
+                <td>Student to policy <span class="terms"><i>g</i><sub>7</sub></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          DRTune, LeapAlign and VaRL all reach step 7. What happens if moving the sun
+          changes how step 3 draws its outline? DRTune holds that prediction fixed
+          when computing <i>g</i><sub>7</sub>. LeapAlign includes the response of
+          step 3, scaled by <i>α</i>. VaRL uses the student’s input derivative to
+          approximate how the whole remaining trajectory would respond.
+        </p>
+
+        <h2 id="references"><span class="sec-index">5.</span>References</h2>
+        <ol class="ref-list">
+          <li class="ref-item" id="ref-draft">
+            <span class="ref-key">[1]</span>
+            <span>Clark, K., et al. <a href="https://arxiv.org/abs/2309.17400">Directly Fine-Tuning Diffusion Models on Differentiable Rewards</a>. ICLR 2024.</span>
+          </li>
+          <li class="ref-item" id="ref-refl">
+            <span class="ref-key">[2]</span>
+            <span>Xu, J., et al. <a href="https://arxiv.org/abs/2304.05977">ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation</a>. NeurIPS 2023.</span>
+          </li>
+          <li class="ref-item" id="ref-drtune">
+            <span class="ref-key">[3]</span>
+            <span>Wu, X., et al. <a href="https://arxiv.org/abs/2405.00760">Deep Reward Supervisions for Tuning Text-to-Image Diffusion Models</a>. ECCV 2024.</span>
+          </li>
+          <li class="ref-item" id="ref-shortft">
+            <span class="ref-key">[4]</span>
+            <span>Guo, X., et al. <a href="https://arxiv.org/abs/2507.22604">ShortFT: Diffusion Model Alignment via Shortcut-based Fine-Tuning</a>. ICCV 2025.</span>
+          </li>
+          <li class="ref-item" id="ref-leapalign">
+            <span class="ref-key">[5]</span>
+            <span>Liang, Z., et al. <a href="https://arxiv.org/abs/2604.15311">LeapAlign: Post-Training Flow Matching Models at Any Generation Step by Building Two-Step Trajectories</a>. CVPR 2026.</span>
+          </li>
+          <li class="ref-item" id="ref-varl">
+            <span class="ref-key">[6]</span>
+            <span>Guo, H., et al. <a href="https://arxiv.org/pdf/2611.40610">VaRL: Value-assisted Reinforcement Learning for Diffusion Post-Training</a>. arXiv, 2026.</span>
+          </li>
+        </ol>
+      </article>
+    </div>
+
+    <footer class="site-footer">
+      <div class="colophon-inner">
+        <span>End of Note · <a href="../blog.html">All writings</a> · <a href="../index.html">Home</a></span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

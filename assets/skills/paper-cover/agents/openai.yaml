@@ -1,0 +1,4 @@
+interface:
+  display_name: "论文封面插图"
+  short_description: "用 GPT-Image 为新论文绘制与本站风格一致的方形版画插图"
+  default_prompt: "请用 $paper-cover 根据我提供的论文标题和核心想法，为这篇论文画一张与本站风格一致的专属封面。"

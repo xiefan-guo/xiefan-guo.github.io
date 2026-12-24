@@ -68,7 +68,7 @@
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("../fonts/cormorant-garamond-latin-500-600.woff2") format("woff2");
-  font-weight: 500 600;
+  font-weight: 500 700;
   font-style: normal;
   font-display: block;
 }
@@ -129,6 +129,7 @@
   --col-right: 210px;
   --col-gap: clamp(1.9rem, 3.2vw, 2.75rem);
   --band-space: clamp(3rem, 5vw, 4rem);
+  --rule-hairline: rgba(26, 26, 28, 0.11);
 }
 
 /* --------------------------------------------------------------------------
@@ -147,6 +148,10 @@ html {
   scrollbar-gutter: stable;
   background-color: var(--bg);
   color: var(--ink);
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html { overflow-y: scroll; }
 }
 
 body {
@@ -275,9 +280,7 @@ button:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   4. Redesigned Classical Folio Header
-      Aligned flush with the 3-column page frame; personal F·X seal on left,
-      EB Garamond true small-caps navigation with ink-stroke underline on right.
+   4. Site Header
    -------------------------------------------------------------------------- */
 .site-header {
   max-width: var(--page-max);
@@ -647,10 +650,6 @@ button:focus-visible {
   color: var(--rubric);
 }
 
-.news-item:not(.is-hidden):not([data-archive]) .news-date {
-  color: var(--ink);
-}
-
 .news-text {
   font-family: var(--font-body);
   font-size: 18px;
@@ -733,141 +732,284 @@ button:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   10. Papers Page — Unordered Single-Entry Scholarly Bibliography
+   10. Research and Blog — Gallery and List
    -------------------------------------------------------------------------- */
-.pub-list {
-  list-style: none;
-  padding-left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+.papers-header .subpage-lead {
+  margin-bottom: 0;
+  text-wrap: pretty;
 }
 
-/* Papers without year grouping: add class "papers-flat" to <main> in papers.html.
-   The year bands stay in the HTML; this hides the year labels and closes the
-   gaps so the bands read as one continuous list. Remove the class to bring
-   the years back. */
-.papers-flat .margin-year {
-  display: none;
+.papers-header .subpage-lead a {
+  white-space: nowrap;
 }
 
-.papers-flat .book-band[data-year-band]:not(.is-empty) ~ .book-band[data-year-band] {
-  margin-top: 0.95rem;
+.papers-list-band {
+  margin-top: 2rem;
 }
 
-.pub-list .paper-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "title"
-    "authors"
-    "meta";
-  font-family: var(--font-body);
-  font-size: 18px;
-  line-height: 1.4;
-  color: var(--ink);
-}
-
-.paper-authors {
-  grid-area: authors;
-  color: var(--ink-secondary);
-}
-
-.paper-meta {
-  grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.9rem;
-}
-
-.paper-venue-line {
-  color: var(--ink-secondary);
-  font-size: 0.95em;
-}
-
-.pub-list .pub-title-quote {
-  grid-area: title;
-}
-
-.pub-list .pub-title {
-  color: var(--link);
-}
-
-.pub-list .pub-title:hover {
-  color: var(--link-hover);
-}
-
-.pub-list .pub-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.9rem;
-  font-size: 0.9em;
-  white-space: normal;
-}
-
-.pub-list .pub-links a,
-.pub-list .pub-links button {
-  font-size: inherit;
-}
-
-.paper-item.is-hidden {
-  display: none;
+.paper-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--surface-tint);
 }
 
 .author-self {
   color: var(--ink);
-  font-weight: 600;
-}
-
-.pub-title-quote {
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 1.05em;
-  letter-spacing: 0.003em;
-}
-
-.pub-title {
-  font-family: inherit;
-  font-weight: inherit;
-}
-
-.pub-venue {
-  font-family: var(--font-body);
-  font-style: normal;
-  font-weight: 400;
-  font-size: 1em;
-  color: var(--ink);
-}
-
-.paper-award {
-  color: var(--rubric);
   font-weight: 500;
-}
-
-.pub-links {
-  display: inline;
-  margin-left: 0.32rem;
-  font-size: 16.5px;
-  color: var(--ink-muted);
   white-space: nowrap;
 }
 
+.pub-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.3rem;
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+  color: var(--ink-muted);
+}
+
+.pub-links .sep {
+  color: var(--ink);
+  user-select: none;
+}
+
 .pub-links a,
+.pub-links a:visited,
 .pub-links button {
   appearance: none;
   background: none;
   border: none;
   padding: 0;
   font-family: var(--font-body);
-  font-size: 16.5px;
+  font-size: inherit;
   color: var(--link);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.pub-links a:hover,
+.pub-links a:focus-visible,
+.pub-links button:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--link-underline-hover);
+}
+
+.paper-item.is-hidden {
+  display: none;
+}
+
+/* Both views use the same filter column and reading area. */
+@media (min-width: 861px) {
+  :is(.research-page, .blog-page) .band-main { grid-column: 2 / -1; }
+  .papers-list-band { margin-top: 2.45rem; scroll-margin-top: 2rem; }
+  .filters {
+    position: sticky;
+    top: 2rem;
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: .35rem;
+    margin: 0;
+  }
+  .filters [data-paper-filter="project"] { margin-top: .65rem; }
+}
+
+.filters .filter-btn {
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.24;
+  color: var(--ink-secondary);
+}
+
+.filters .filter-btn:hover,
+.filters .filter-btn[aria-pressed="true"] {
+  color: var(--link);
+  border-color: currentColor;
+}
+
+.research-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 2.6rem clamp(1.35rem, 2.1vw, 1.8rem);
+}
+
+.gallery li { min-width: 0; container-type: inline-size; }
+
+.gallery .meta {
+  gap: .45rem;
+  margin-top: .78rem;
+  line-height: 1.2;
+  color: var(--ink-secondary);
+}
+
+.gallery .venue { white-space: nowrap; }
+.gallery .meta .sep { color: var(--ink-muted); }
+.gallery .location,
+.writing time { color: #656570; }
+
+@container (max-width: 227px) {
+  .gallery .meta { font-size: 15px; gap: .34rem; }
+}
+
+.print,
+.article-link {
+  display: block;
+  border-radius: 4px;
+}
+
+.gallery summary {
+  display: block;
+  list-style: none;
   cursor: pointer;
 }
 
-.pub-links a:hover {
-  color: var(--link-hover);
-  text-decoration: none;
+.gallery summary::-webkit-details-marker { display: none; }
+
+.gallery summary:focus-visible {
+  outline: 2px solid var(--link-hover);
+  outline-offset: 3px;
+}
+
+.gallery .name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-top: .32rem;
+  margin-bottom: .23rem;
+  color: var(--link);
+  font-size: 1.5rem;
+  line-height: 1.12;
+  transition: color .16s ease;
+}
+
+.blog-page .gallery .name { font-size: 1.375rem; }
+
+.article-link:hover .name,
+.gallery summary:hover .name,
+.gallery summary:hover .expand { color: var(--link-hover); }
+
+.gallery .expand {
+  color: var(--link);
+  font: 400 1.15rem/1 var(--font-body);
+}
+
+.gallery .expand::before { content: "+"; }
+.gallery details[open] .expand::before { content: "−"; }
+
+.gallery .subtitle {
+  display: block;
+  font-size: 17px;
+  line-height: 1.28;
+}
+
+.publication-info {
+  color: var(--ink-secondary);
+  margin-top: .65rem;
+  font-size: 16.5px;
+  line-height: 1.32;
+}
+
+.publication-info p { margin: 0 0 .38rem; }
+.publication-info .where { font-variant-numeric: lining-nums; }
+.publication-info .pub-links { font-size: 1em; }
+
+.gallery-footer { margin-top: 3rem; font-size: 17px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 761px) and (max-width: 1150px) {
+  .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .filters { margin: 0 0 .68rem; column-gap: 1rem; }
+}
+
+@media (max-width: 760px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .filters { gap: .3rem clamp(.65rem, 3vw, 1.45rem); }
+  .filters .filter-btn { font-size: clamp(15px, 3.9vw, 17px); }
+  .gallery .pub-links a { padding-block: .25rem; }
+}
+
+@media (max-width: 510px) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .gallery .name { font-size: 1.55rem; }
+  .gallery .subtitle { font-size: 17.5px; }
+}
+
+@media (max-width: 570px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    justify-items: start;
+  }
+  .filters [data-paper-filter="conference"] { grid-column: span 2; }
+}
+
+.bibliography {
+  display: grid;
+  gap: 1.9rem;
+  font-variant-numeric: lining-nums;
+}
+
+.bibliography h2 {
+  margin: 0 0 .65rem;
+  font: 500 1.65rem/1.1 var(--font-display);
+  font-variant-numeric: lining-nums;
+}
+
+.citations {
+  list-style: disc;
+  padding-left: 1.05em;
+  line-height: 1.38;
+}
+
+.citations li { padding-left: .15em; }
+.citations li::marker { font-size: .78em; }
+.citations li:not(.is-hidden) ~ li { margin-top: .5rem; }
+.citation-links {
+  display: inline-block;
+  max-width: 100%;
+  padding-left: .3em;
+  font-size: .94em;
+}
+
+.citation-links a,
+.citations time { white-space: nowrap; }
+
+@media (max-width: 570px) {
+  .citations li:not(.is-hidden) ~ li { margin-top: .625rem; }
+  .citation-links { display: block; padding: .18em 0 0; }
 }
 
 /* --------------------------------------------------------------------------
@@ -966,20 +1108,8 @@ button:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   12. Blog Index — Long-Form Surveys & Shorter Notes
+   12. Gallery Typography
    -------------------------------------------------------------------------- */
-.survey-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-.survey-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.32rem;
-}
-
 .survey-kicker {
   display: flex;
   flex-wrap: wrap;
@@ -991,13 +1121,6 @@ button:focus-visible {
   color: var(--ink-muted);
 }
 
-.survey-badge {
-  color: var(--rubric);
-  font-weight: 400;
-  font-variant-caps: small-caps;
-  letter-spacing: 0.05em;
-}
-
 .survey-card-title {
   font-family: var(--font-display);
   font-size: 1.32rem;
@@ -1006,71 +1129,12 @@ button:focus-visible {
   margin-bottom: 0.18rem;
 }
 
-.survey-card-title a {
-  color: var(--link);
-}
-
-.survey-card-title a:hover {
-  color: var(--link-hover);
-  text-decoration: none;
-}
-
 .survey-excerpt {
   font-family: var(--font-body);
   font-size: 17.5px;
   line-height: 1.48;
   color: var(--ink-secondary);
   margin-top: 0;
-}
-
-/* Shorter Notes Ledger (Matching News Rhythm) */
-.note-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.note-item {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  column-gap: 1rem;
-  align-items: baseline;
-}
-
-.note-date {
-  font-family: var(--font-body);
-  font-size: 16px;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-
-.note-item.is-latest .note-date {
-  color: var(--rubric);
-}
-
-.note-title {
-  font-family: var(--font-display);
-  font-size: 1.32rem;
-  font-weight: 500;
-  line-height: 1.3;
-  margin-bottom: 0.18rem;
-}
-
-.note-title a {
-  color: var(--link);
-}
-
-.note-title a:hover {
-  color: var(--link-hover);
-  text-decoration: none;
-}
-
-.note-summary {
-  font-family: var(--font-body);
-  font-size: 17.5px;
-  line-height: 1.48;
-  color: var(--ink-secondary);
 }
 
 /* --------------------------------------------------------------------------
@@ -1105,7 +1169,7 @@ button:focus-visible {
   padding-right: 0.35rem;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  text-align: right;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 1.3rem;
@@ -1171,18 +1235,46 @@ button:focus-visible {
   font-weight: 600;
 }
 
-.toc-list a.is-active::after {
-  content: "";
-  display: inline-block;
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: 50%;
-  background-color: var(--rubric);
-  vertical-align: middle;
-  margin-left: 0.45rem;
+@media (min-width: 861px) {
+  /* Align the text with the site name and leave room for the active marker. */
+  .survey-toc-col {
+    margin-left: -0.5rem;
+    margin-right: -0.75rem;
+    padding-left: 0.5rem;
+  }
+
+  .toc-list a:has(.toc-number) {
+    display: grid;
+    grid-template-columns: 1.8rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .toc-text {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+  }
+
+  .toc-number.toc-appendix {
+    grid-column: 1 / -1;
+  }
+
+  .toc-list a.is-active {
+    position: relative;
+  }
+
+  .toc-list a.is-active::before {
+    content: "";
+    position: absolute;
+    left: -0.5rem;
+    top: 0.15em;
+    bottom: 0.15em;
+    width: 2px;
+    background-color: var(--rubric);
+  }
 }
 
 .survey-article {
+  --prose-line-height: 1.3;
   grid-column: 2;
   min-width: 0;
 }
@@ -1281,7 +1373,7 @@ button:focus-visible {
 .survey-article p {
   font-family: var(--font-body);
   margin-bottom: 0.95rem;
-  line-height: 1.48;
+  line-height: var(--prose-line-height);
 }
 
 .survey-article ul.prose-list {
@@ -1292,7 +1384,7 @@ button:focus-visible {
 .survey-article ul.prose-list li {
   margin-bottom: 0.42rem;
   padding-left: 0.25rem;
-  line-height: 1.48;
+  line-height: var(--prose-line-height);
 }
 
 /* True Margin Sidenotes Flowing Into the Right Column on Desktop */
@@ -1462,7 +1554,7 @@ button:focus-visible {
 .survey-article ol:not([class]) > li {
   margin-bottom: 0.42rem;
   padding-left: 0.2rem;
-  line-height: 1.48;
+  line-height: var(--prose-line-height);
 }
 
 /* Fourth-level headings in the longer surveys */
@@ -1727,11 +1819,21 @@ button:focus-visible {
 /* --------------------------------------------------------------------------
    15. Responsive Behavior
    -------------------------------------------------------------------------- */
+@media screen and (min-width: 861px) {
+  .page-wide {
+    --page-max: 1280px;
+  }
+}
+
 @media (max-width: 1080px) {
   :root {
     --col-left: 128px;
     --col-right: 176px;
     --col-gap: 1.85rem;
+  }
+
+  .survey-toc-col {
+    padding-right: 0;
   }
 }
 
@@ -1798,21 +1900,15 @@ button:focus-visible {
 
   .survey-toc-col {
     position: static;
-    text-align: left;
     margin-bottom: 1.2rem;
     max-height: none;
     overflow: visible;
-    padding-right: 0;
   }
 
   .toc-list {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 0.35rem 1.15rem;
-  }
-
-  .toc-list a.is-active::after {
-    display: none;
   }
 
   .margin-note {
@@ -1853,7 +1949,7 @@ button:focus-visible {
 
   .portrait-card {
     max-width: 132px;
-    flex-shrink: 0;
+    min-width: 0;
   }
 
   .about-label {
@@ -1867,10 +1963,21 @@ button:focus-visible {
 
   .news-item,
   .service-row,
-  .activity-item,
-  .note-item {
+  .activity-item {
     grid-template-columns: 1fr;
-    row-gap: 0.12rem;
+    row-gap: 0.25rem;
+  }
+
+  .papers-list-band {
+    margin-top: 1.6rem;
+  }
+
+  .pub-links {
+    gap: 0.2rem 0.75rem;
+  }
+
+  .pub-links .sep {
+    display: none;
   }
 
   .news-toggle-wrap {
@@ -1882,8 +1989,15 @@ button:focus-visible {
    16. Print Stylesheet
    -------------------------------------------------------------------------- */
 @media print {
+  .citations .paper-item {
+    break-inside: avoid;
+  }
+
   .site-header,
   .filter-strip,
+  .view-switch,
+  .gallery-footer,
+  .citation-links,
   .pub-links,
   .reading-progress,
   .news-toggle-wrap,

@@ -1,15 +1,13 @@
 /* ==========================================================================
    Progressive Enhancement — Xiefan Guo Academic Homepage
    - Earlier News Toggle
-   - Papers Category Filter
-   - Blog Format Filter (All / Surveys / Notes)
+   - Shared research and writing filters
    - Survey Reading Progress Hairline & Scroll-Spy TOC
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
   initNewsToggle();
-  initPaperFilters();
-  initBlogFilters();
+  initCollectionFilters();
   initSurveyReader();
 });
 
@@ -33,56 +31,79 @@ function initNewsToggle() {
   });
 }
 
-/* 2. Papers Category Filter */
-function initPaperFilters() {
-  const buttons = document.querySelectorAll("[data-paper-filter]");
-  if (buttons.length === 0) return;
+/* 2. Keep the selected category when switching between gallery and list. */
+function initCollectionFilters() {
+  const section = document.querySelector(".papers-list-band");
+  const filters = section?.querySelector(".filters");
+  if (!filters) return;
 
-  const items = document.querySelectorAll(".paper-item");
-  const bands = document.querySelectorAll(".book-band[data-year-band]");
+  const buttons = [...filters.querySelectorAll("[data-paper-filter]")];
+  const items = section.querySelectorAll(".paper-item");
+  const years = section.querySelectorAll("[data-year-band]");
+  const status = section.querySelector('[role="status"]');
+  const switchView = document.querySelector(".view-switch");
 
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const filter = btn.dataset.paperFilter;
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  function applyFilter(key) {
+    const active = buttons.find(b => b.dataset.paperFilter === key) || buttons[0];
+    const filter = active.dataset.paperFilter;
+    buttons.forEach(button => button.setAttribute("aria-pressed", String(button === active)));
 
-      items.forEach((item) => {
-        const tags = (item.dataset.tags || "").split(/\s+/);
-        item.classList.toggle("is-hidden", filter !== "all" && !tags.includes(filter));
-      });
+    let count = 0;
+    items.forEach(item => {
+      const matches = filter === "all" || item.dataset.tags.split(/\s+/).includes(filter);
+      item.classList.toggle("is-hidden", !matches);
+      if (matches) count++;
+    });
+    years.forEach(year => {
+      year.hidden = !year.querySelector(".paper-item:not(.is-hidden)");
+    });
+    status.textContent = count === 1 ? "1 entry shown" : count + " entries shown";
+    switchView.hash = filter === "all" ? "" : filter;
+  }
 
-      bands.forEach((band) => {
-        const visible = band.querySelectorAll(".paper-item:not(.is-hidden)").length;
-        band.classList.toggle("is-empty", visible === 0);
-      });
+  function loadFilter() {
+    const key = location.hash.slice(1);
+    // Bookmarks from when Blog was part of Research.
+    if (section.id === "publications" && ["blog", "note", "survey"].includes(key)) {
+      const page = document.body.classList.contains("list-page") ? "blog-list.html" : "blog.html";
+      location.replace(key === "blog" ? page : page + "#" + key);
+      return;
+    }
+    applyFilter(key);
+  }
+
+  loadFilter();
+  filters.hidden = false;
+
+  filters.addEventListener("click", event => {
+    const button = event.target.closest("[data-paper-filter]");
+    if (!button) return;
+    applyFilter(button.dataset.paperFilter);
+    const url = new URL(location.href);
+    url.hash = switchView.hash;
+    history.replaceState(null, "", url);
+    if (section.getBoundingClientRect().top < 0) {
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  });
+
+  // Keep the category in the URL when jumping to the top or skipping navigation.
+  document.querySelectorAll('a[href="#top"], a[href="#main-content"]').forEach(link => {
+    link.addEventListener("click", event => {
+      if (!switchView.hash || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
     });
   });
+
+  window.addEventListener("hashchange", loadFilter);
 }
 
-/* 3. Blog Format Filter */
-function initBlogFilters() {
-  const buttons = document.querySelectorAll("[data-blog-filter]");
-  if (buttons.length === 0) return;
-
-  const surveyBand = document.querySelector("[data-blog-band='survey']");
-  const noteBand = document.querySelector("[data-blog-band='note']");
-
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const kind = btn.dataset.blogFilter;
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-
-      if (surveyBand) {
-        surveyBand.hidden = kind !== "all" && kind !== "survey";
-      }
-      if (noteBand) {
-        noteBand.hidden = kind !== "all" && kind !== "note";
-      }
-    });
-  });
-}
-
-/* 5. Long-Form Survey Reading Progress & TOC Scroll-Spy */
+/* 3. Long-Form Survey Reading Progress & TOC Scroll-Spy */
 function initSurveyReader() {
   const bar = document.querySelector(".reading-progress");
   const links = Array.from(document.querySelectorAll(".toc-list a[href^='#']"));
@@ -143,6 +164,33 @@ function initSurveyReader() {
   revealHashTarget();
 
   if (links.length === 0) return;
+
+  // Preserve the original inline markup and line breaks on small screens.
+  const desktop = window.matchMedia("(min-width: 861px)");
+  const labels = links.map(link => Array.from(link.childNodes));
+  function layoutContents() {
+    links.forEach((link, index) => {
+      const [first, ...rest] = labels[index];
+      const prefix = first?.nodeValue?.match(/^((?:\d+|[A-Z])\.\d*|Appendix [A-Z]\.)(\s+)/);
+      if (!prefix) return;
+      if (!desktop.matches) {
+        link.replaceChildren(first, ...rest);
+        return;
+      }
+
+      const number = document.createElement("span");
+      number.className = "toc-number";
+      number.textContent = prefix[1];
+      if (prefix[1].startsWith("Appendix")) number.classList.add("toc-appendix");
+
+      const title = document.createElement("span");
+      title.className = "toc-text";
+      title.append(first.data.slice(prefix[0].length), ...rest);
+      link.replaceChildren(number, prefix[2], title);
+    });
+  }
+  if (desktop.matches) layoutContents();
+  desktop.addEventListener("change", layoutContents);
 
   const targets = links
     .map((link) => {
