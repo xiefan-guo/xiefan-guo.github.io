@@ -866,6 +866,15 @@ button:focus-visible {
   .gallery .meta { font-size: 15px; gap: .34rem; }
 }
 
+@media screen and (min-width: 1280px) {
+  .gallery {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 1.25rem;
+  }
+
+  .gallery .meta { font-size: 14px; gap: .25rem; }
+}
+
 .print,
 .article-link {
   display: block;
